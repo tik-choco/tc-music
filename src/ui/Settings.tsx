@@ -11,11 +11,20 @@ const localSettings: LlmSettingsLocalAdapter = {
   set() {},
 }
 
-export function Settings({ vault, identity, locale, t, pendingCode, onPendingHandled, onLocale, onClose }: {
-  vault: VaultController; identity: IdentityState; locale: Locale; t: Translate; pendingCode: string | null
+// LlmSettings cannot open its add form on the Room tab, so drive its own controls.
+function openRoomForm() {
+  document.querySelector<HTMLButtonElement>('.tc-settings .connection-add-button')?.click()
+  requestAnimationFrame(() =>
+    document.querySelector<HTMLButtonElement>('.connection-popup [role="tab"][id$="-tab-room"]')?.click())
+}
+
+export function Settings({ needsModel, vault, identity, locale, t, pendingCode, onPendingHandled, onLocale, onClose }: {
+  needsModel: boolean; vault: VaultController; identity: IdentityState; locale: Locale; t: Translate; pendingCode: string | null
   onPendingHandled: () => void; onLocale: (locale: Locale) => void; onClose: () => void
 }) {
   const [copy, setCopy] = useState('')
+  // Keep the guide in place while settings stay open, even once a model is found.
+  const [guide] = useState(needsModel)
   useEffect(() => {
     const close = document.querySelector<HTMLButtonElement>('.tc-settings .modal-heading button')
     close?.focus()
@@ -29,10 +38,27 @@ export function Settings({ vault, identity, locale, t, pendingCode, onPendingHan
   const did = 'did' in identity ? identity.did : undefined
   return <LlmSettings locale={locale} tasks={[]} localSettings={localSettings} autoFetch={false}
     tabs={['connection']} initialTab="connection" title={t('settings')} className="tc-settings" onClose={onClose}
-    headerSection={<label class="settings-language">{t('language')}<select aria-label={t('language')} value={locale}
+    messages={{
+      'connection-name': t('connectionName'), 'room-id': t('roomId'), 'room-random': t('roomNewId'),
+      'connection-room-required': t('roomIdRequired'),
+    }}
+    headerSection={<><label class="settings-language">{t('language')}<select aria-label={t('language')} value={locale}
       onChange={event => onLocale(event.currentTarget.value as Locale)}>
       <option value="ja">日本語</option><option value="en">English</option>
-    </select></label>}
+    </select></label>
+    {guide && <section class="room-guide" data-testid="room-guide" aria-labelledby="room-guide-title">
+      <h3 id="room-guide-title">{t('roomGuide')}</h3>
+      <div>
+        <h4>{t('roomJoin')}</h4>
+        <p>{t('roomJoinGuide')}</p>
+        <button type="button" data-testid="join-room" onClick={openRoomForm}>{t('roomJoinAction')}</button>
+      </div>
+      <div>
+        <h4>{t('roomHost')}</h4>
+        <p>{t('roomHostGuide')}</p>
+      </div>
+      <p>{t('roomHttpGuide')}</p>
+    </section>}</>}
     extraSections={<div class="settings-extras">
       <section aria-labelledby="identity-title">
         <h3 id="identity-title">{t('identity')}</h3>

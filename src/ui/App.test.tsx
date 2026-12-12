@@ -5,7 +5,7 @@ import { createVault } from '@tik-choco/mistvault'
 import { IDBFactory } from 'fake-indexeddb'
 import { render } from 'preact'
 import { act } from 'preact/test-utils'
-import { expect, it } from 'vitest'
+import { expect, it, vi } from 'vitest'
 import type { DiscoveryView } from '../ai/discovery'
 import { openMusicDatabase, putProjects } from '../store/database'
 import { EditorStore } from '../store/editor'
@@ -41,6 +41,9 @@ it('renders a restored project and names audio that is blocking export', async (
     retry() {},
     dispose() {},
   }
+  // Skip popup animations, which happy-dom rejects on cancel.
+  const matchMedia = vi.spyOn(window, 'matchMedia').mockImplementation(query =>
+    Object.assign(new EventTarget(), { matches: query.includes('reduced-motion'), media: query }) as MediaQueryList)
   const root = document.createElement('div')
   document.body.append(root)
   const select = <T extends Element,>(id: string) => root.querySelector<T>(`[data-testid="${id}"]`)!
@@ -55,13 +58,22 @@ it('renders a restored project and names audio that is blocking export', async (
     expect(root.querySelector('#transport-reason')?.textContent).toBe('Cannot export. Missing audio: Dummy missing audio')
     expect(select<HTMLButtonElement>('generate').disabled).toBe(true)
 
-    await act(async () => select<HTMLButtonElement>('settings').click())
+    expect(select('connect-model').textContent).toContain('Add a room with a music model')
+    await act(async () => select<HTMLButtonElement>('connect-model').click())
     const settings = root.querySelector('.tc-settings')
+    expect(select('room-guide').textContent).toContain('A new ID alone has no models')
+    await act(async () => select<HTMLButtonElement>('join-room').click())
+    await act(() => new Promise<void>(resolve => requestAnimationFrame(() => resolve())))
+    const form = document.querySelector('.connection-popup')!
+    expect(form.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe('Room')
+    expect(form.querySelector('.connection-room-id')).toBeTruthy()
+    expect(form.querySelector('.sharing-random-room')?.textContent).toBe('Create a new ID to share')
     expect(settings?.textContent).toContain('You can still edit audio')
     expect(settings?.querySelector('[role="tablist"]')).toBeNull()
     expect(settings?.querySelector('mistvault-panel')).toBeTruthy()
   } finally {
     await act(async () => render(null, root))
+    matchMedia.mockRestore()
     vault.dispose()
     root.remove()
     db.close()

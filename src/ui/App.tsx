@@ -349,7 +349,7 @@ export function App({ editor, vault, rooms, discovery, initialLocale, identity, 
         </div>
       </main>
     </div>
-    {settings && <Settings vault={vault} identity={person} locale={locale} t={t} pendingCode={pendingCode}
+    {settings && <Settings needsModel={!models.models.length} vault={vault} identity={person} locale={locale} t={t} pendingCode={pendingCode}
       onPendingHandled={() => setPendingCode(null)} onLocale={value => {
         writePreference('locale', value)
         setLocale(value)

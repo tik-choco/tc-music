@@ -107,7 +107,9 @@ export function GenerationPanel({ t, rooms, discovery, enabled, onSave, onSettin
               setStatus({ text: t('generationCancelled') })
             }}>{t('discardJob')}</button>
           </>}
-          {!choice && <button type="button" onClick={onSettings}>{t('settings')}</button>}
+          {!choice && <button type="button" data-testid="connect-model" onClick={onSettings}>
+            {t(discovery.configured ? 'settings' : 'connectAction')}
+          </button>}
           {discovery.configured && (!choice || discovery.failures.length > 0) &&
             <button type="button" onClick={onRetry}>{t('retry')}</button>}
         </div>
