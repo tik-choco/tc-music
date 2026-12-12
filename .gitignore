@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.env*
+test-results/
+playwright-report/
+.DS_Store
+# 音源は入れない（生成音源・録音・書き出し結果）
+*.mp3
+*.wav
+*.flac
+*.ogg
+*.m4a
+*.webm

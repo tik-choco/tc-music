@@ -1,0 +1,25 @@
+TC Music third-party notices
+
+@breezystack/lamejs 1.2.7 — LGPL-3.0
+The MP3 encoder uses lamejs, a JavaScript port of LAME.
+Package source and license: https://github.com/shijinyu/lamejs
+LAME project: https://lame.sourceforge.net/
+License text: https://www.gnu.org/licenses/lgpl-3.0.html
+
+@tik-choco/mistai 0.11.0 — MPL-2.0
+Source and license: https://github.com/tik-choco-lab/mistai
+
+@tik-choco/mistseed 0.3.0 — MPL-2.0
+Source and license: https://github.com/tik-choco/mistseed
+
+@tik-choco/mistvault 0.4.0 — MPL-2.0
+Source and license: https://github.com/tik-choco-lab/mistvault
+
+@tik-choco/mistlib 0.8.0-beta.6 — MPL-2.0
+Source and license: https://github.com/tik-choco-lab/mistlib
+
+@tik-choco/mistlib-web 0.3.1-beta.7 — Apache-2.0
+Source and license: https://github.com/tik-choco-lab/mistlib-examples/tree/main/wrappers/web
+
+Preact — MIT
+Source and license: https://github.com/preactjs/preact
