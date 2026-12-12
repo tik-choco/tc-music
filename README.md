@@ -36,6 +36,8 @@ npm ci
 npm run dev
 npm test
 npm run build
+npx playwright install chromium  # 初回のみ
+npm run test:e2e                 # 実ブラウザの回帰テスト（先に build が必要）
 ```
 
 `main` に push すると GitHub Pages に公開されます。音源ファイル、認証情報、ルーム ID はコミットしないでください。
