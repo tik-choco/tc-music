@@ -2,6 +2,9 @@
 <html lang="ja">
   <head>
     <meta charset="UTF-8" />
+    <!-- GitHub Pages cannot send headers. 'wasm-unsafe-eval' is for mistlib's engine, blob: for its hash worker.
+         Connections are not limited because users add their own HTTP endpoints. -->
+    <meta http-equiv="Content-Security-Policy" content="script-src 'self' 'wasm-unsafe-eval'; object-src 'none'; base-uri 'none'; worker-src 'self' blob:" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Generate, record and arrange audio in your browser, then download your mix as an MP3." />
     <meta name="theme-color" content="#f5f4ef" media="(prefers-color-scheme: light)" />
