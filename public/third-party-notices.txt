@@ -9,7 +9,7 @@ License text: https://www.gnu.org/licenses/lgpl-3.0.html
 @tik-choco/mistai 0.11.0 — MPL-2.0
 Source and license: https://github.com/tik-choco-lab/mistai
 
-@tik-choco/mistseed 0.3.0 — MPL-2.0
+@tik-choco/mistseed 0.4.2 — MPL-2.0
 Source and license: https://github.com/tik-choco/mistseed
 
 @tik-choco/mistvault 0.4.0 — MPL-2.0

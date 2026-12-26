@@ -15,7 +15,7 @@
     "@tik-choco/mistai": "0.11.0",
     "@tik-choco/mistlib": "0.8.0-beta.6",
     "@tik-choco/mistlib-web": "0.3.1-beta.7",
-    "@tik-choco/mistseed": "0.3.0",
+    "@tik-choco/mistseed": "0.4.2",
     "@tik-choco/mistvault": "0.4.0",
     "preact": "^10.29.3"
   },
