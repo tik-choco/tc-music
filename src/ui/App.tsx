@@ -3,11 +3,12 @@ import type { VaultController } from '@tik-choco/mistvault'
 import { useVault } from '@tik-choco/mistvault/preact'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import type { watchMusicModels } from '../ai/discovery'
-import { downloadMp3 } from '../audio/download'
+import { downloadFile, mp3Filename } from '../audio/download'
 import { MissingAudioError, renderMix } from '../audio/engine'
 import { encodeInWorker } from '../audio/mp3-worker-client'
 import { scheduleMix } from '../audio/schedule'
 import { audioMime } from '../audio/sniff'
+import { BACKUP_EXTENSION } from '../backup/file'
 import { translator } from '../i18n'
 import type { Locale } from '../i18n'
 import type { IdentityState } from '../identity'
@@ -18,6 +19,7 @@ import { endTime, MAX_IMPORT_BYTES, MAX_MIX_SECONDS, MAX_NAME_LENGTH, newTrack }
 import type { Asset, Project } from '../store/types'
 import { AudioPanel } from './AudioPanel'
 import type { RecordSetup } from './AudioPanel'
+import { BackupDialog } from './BackupDialog'
 import { dragClip } from './clip-edit'
 import { GenerationPanel } from './GenerationPanel'
 import { Icon, IconButton } from './Icon'
@@ -49,6 +51,7 @@ export function App({ editor, vault, rooms, discovery, initialLocale, identity, 
   const [settings, setSettings] = useState(Boolean(initialPendingCode))
   const [pendingCode, setPendingCode] = useState(initialPendingCode)
   const [projectDialog, setProjectDialog] = useState<'new' | 'rename' | null>(null)
+  const [backup, setBackup] = useState(false)
   const [selected, setSelected] = useState<string | null>(null)
   const [snap, setSnap] = useState(true)
   const [note, setNote] = useState<{ text: string; error: boolean } | null>(null)
@@ -91,6 +94,12 @@ export function App({ editor, vault, rooms, discovery, initialLocale, identity, 
   const closeSettings = useCallback(() => {
     setSettings(false)
     requestAnimationFrame(() => settingsButton.current?.focus())
+  }, [])
+
+  const closeBackup = useCallback(() => {
+    setBackup(false)
+    // Opened from Settings, the button that had focus is gone.
+    requestAnimationFrame(() => { if (document.activeElement === document.body) settingsButton.current?.focus() })
   }, [])
 
   function names(ids: string[]): string {
@@ -176,6 +185,10 @@ export function App({ editor, vault, rooms, discovery, initialLocale, identity, 
     let imported = 0
     let at = position?.start
     for (const file of files) {
+      if (file.name.toLowerCase().endsWith(BACKUP_EXTENSION)) {
+        warnings.push(t('backupDropped', { name: file.name }))
+        continue
+      }
       if (file.size > MAX_IMPORT_BYTES) {
         warnings.push(t('importLarge', { name: file.name }))
         continue
@@ -229,7 +242,7 @@ export function App({ editor, vault, rooms, discovery, initialLocale, identity, 
       show(t('encoding'))
       const mp3 = await encodeInWorker(channels, job.signal, setExportProgress)
       job.signal.throwIfAborted()
-      downloadMp3(mp3, project.name)
+      downloadFile(mp3, mp3Filename(project.name))
       show(t('exportDone'))
     } catch (error) {
       if (job.signal.aborted) show(t('exportCancelled'))
@@ -265,7 +278,7 @@ export function App({ editor, vault, rooms, discovery, initialLocale, identity, 
   }, [])
 
   function keyboard(event: KeyboardEvent) {
-    if (settings || projectDialog || event.defaultPrevented || event.isComposing) return
+    if (settings || projectDialog || backup || event.defaultPrevented || event.isComposing) return
     const target = event.target instanceof Element ? event.target : null
     if (target?.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])')) return
     if ((event.ctrlKey || event.metaKey) && !event.altKey) {
@@ -313,6 +326,7 @@ export function App({ editor, vault, rooms, discovery, initialLocale, identity, 
             <IconButton icon="plus" label={t('createProject')} onClick={() => setProjectDialog('new')} />
             <IconButton icon="edit" label={t('renameProject')} disabled={!project} onClick={() => setProjectDialog('rename')} />
             <IconButton icon="trash" label={t('deleteProject')} disabled={!project} onClick={() => { void removeProject() }} />
+            <IconButton icon="archive" label={t('backupOpen')} onClick={() => setBackup(true)} />
           </div>
           <div class="header-status">
             <span class={view.save === 'error' ? 'error-text' : ''}>
@@ -353,7 +367,8 @@ export function App({ editor, vault, rooms, discovery, initialLocale, identity, 
       onPendingHandled={() => setPendingCode(null)} onLocale={value => {
         writePreference('locale', value)
         setLocale(value)
-      }} onClose={closeSettings} />}
+      }} onBackup={() => { setSettings(false); setBackup(true) }} onClose={closeSettings} />}
+    {backup && <BackupDialog t={t} editor={editor} view={view} onClose={closeBackup} />}
     {projectDialog && <ProjectDialog t={t} mode={projectDialog} projectName={project?.name}
       onClose={() => setProjectDialog(null)} onSave={name => {
         try {

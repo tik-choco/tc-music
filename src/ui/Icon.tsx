@@ -12,6 +12,7 @@ const icons = {
   pause: 'M9 5v14m6-14v14',
   stop: 'M6 6h12v12H6z',
   download: 'M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4',
+  archive: 'M4 4h16v5H4zM5 9v11h14V9M10 13h4',
   undo: 'm9 6-5 5 5 5m-5-5h10a5 5 0 0 1 5 5v2',
   redo: 'm15 6 5 5-5 5m5-5H10a5 5 0 0 0-5 5v2',
   split: 'M12 3v18M3 8h6v8H3zM15 8h6v8h-6z',

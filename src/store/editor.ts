@@ -1,6 +1,7 @@
 import { assetId } from './asset-id'
 import {
-  deleteAsset, deleteProject, loadEditorData, putAsset, putProjects, readAudio,
+  addRestored, deleteAsset, deleteProject, discardStagedAudio, loadEditorData, putAsset, putProjects, readAudio,
+  RestoreLimit, stageAudio,
 } from './database'
 import { readPreference, writePreference } from './preferences'
 import { revision } from './state'
@@ -10,6 +11,7 @@ import {
 } from './types'
 import type { Asset, AssetKind, Clip, Project } from './types'
 import { AudioCache, decodeAudio } from '../audio/cache'
+import { createBackup, openBackup, readBackupAudio, usedAssets } from '../backup/file'
 
 export interface Placement {
   projectId: string
@@ -176,6 +178,44 @@ export class EditorStore {
     await deleteProject(this.db, id)
     this.dirty()
     await this.refresh()
+  }
+
+  /** Saves one project with its audio, or everything on this device. Works even when edits cannot be stored. */
+  backup(id: string | undefined, signal?: AbortSignal): Promise<{ blob: Blob; missing: string[] }> {
+    const projects = id === undefined ? [...this.projects.values()] : [...this.projects.values()].filter(item => item.id === id)
+    const assets = id === undefined ? this.assets : usedAssets(projects, this.assets)
+    return createBackup(projects, assets, assetId => readAudio(this.db, assetId), signal)
+  }
+
+  /** Adds the contents of a backup. Nothing changes unless the whole file is valid and fits. */
+  async restore(file: Blob, copySuffix: (copy: number) => string, signal?: AbortSignal) {
+    const backup = await openBackup(file)
+    for (const part of backup.audio) {
+      signal?.throwIfAborted()
+      await readBackupAudio(part)
+    }
+    await this.flush()
+    const staged: string[] = []
+    let result: Awaited<ReturnType<typeof addRestored>>
+    try {
+      for (const part of backup.audio) {
+        signal?.throwIfAborted()
+        if (await stageAudio(this.db, part.id, await readBackupAudio(part))) staged.push(part.id)
+      }
+      signal?.throwIfAborted()
+      result = await addRestored(this.db, backup.projects, backup.assets, backup.audio.map(part => part.id), copySuffix)
+    } catch (error) {
+      await discardStagedAudio(this.db, staged).catch(() => {})
+      throw error instanceof RestoreLimit ? new EditorLimit('count') : error
+    }
+    this.dirty()
+    await this.refresh()
+    if (result.added.length) this.switchTo(result.added[0].id)
+    const wanted = new Set([
+      ...backup.assets.map(asset => asset.id),
+      ...backup.projects.flatMap(project => project.clips.map(clip => clip.assetId)),
+    ])
+    return { ...result, missing: [...wanted].filter(id => !this.available.has(id)).length }
   }
 
   private historyFor(id: string): History {

@@ -149,7 +149,7 @@ a { color: var(--accent); }
 .wordmark-icon .icon { width: 24px; height: 24px; }
 .project-picker {
   display: grid;
-  grid-template-columns: minmax(0, 260px) repeat(3, 44px);
+  grid-template-columns: minmax(0, 260px) repeat(4, 44px);
   column-gap: 4px;
   align-items: center;
   min-width: 0;
@@ -378,6 +378,15 @@ a { color: var(--accent); }
 .project-dialog form { gap: 16px; }
 .project-dialog h2 { font-size: 1.2rem; }
 .project-dialog .toolbar { justify-content: end; }
+.backup-dialog { max-width: min(560px, calc(100vw - 24px)); }
+.backup-body, .backup-body section, .backup-footer { display: grid; gap: 10px; min-width: 0; }
+.backup-body { gap: 16px; }
+.backup-body section { justify-items: start; border-top: 1px solid var(--line); padding-top: 14px; }
+.backup-body h3 { font-size: 1rem; }
+.project-dialog .file-picker { display: inline-flex; gap: 8px; }
+.project-dialog .backup-body button, .backup-body .file-picker { text-align: start; padding-block: 8px; }
+.backup-body .file-picker[aria-disabled="true"] { color: var(--muted); border-color: var(--line); background: var(--subtle); }
+.backup-body .operation-status { margin-top: 0; white-space: pre-line; }
 .mistai-settings-layer { backdrop-filter: none; }
 .mistai-settings.tc-settings { width: min(720px, 100%); max-height: min(86dvh, 850px); }
 .tc-settings .settings-language { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -390,11 +399,12 @@ a { color: var(--accent); }
 .mistai-surface.connection-popup .sharing-random-room { justify-self: start; min-height: 44px; border: 1px solid var(--border); border-radius: 6px; padding: 7px 11px; background: transparent; color: var(--text); }
 .settings-extras { display: grid; gap: 18px; min-width: 0; }
 .settings-extras section { display: grid; gap: 8px; min-width: 0; border-top: 1px solid var(--line); padding-top: 14px; }
+.tc-settings .backup-open { justify-self: start; }
 .settings-extras h3 { font-size: 1rem; }
 .settings-extras p { color: var(--muted); line-height: 1.5; }
 .identity-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .identity-row code { overflow-wrap: anywhere; }
-.tc-settings .identity-row button, .tc-settings .room-guide button { border: 1px solid var(--strong-line); border-radius: 6px; padding: 7px 11px; min-height: 44px; background: var(--surface); color: var(--text); }
+.tc-settings .identity-row button, .tc-settings .room-guide button, .tc-settings .backup-open { border: 1px solid var(--strong-line); border-radius: 6px; padding: 7px 11px; min-height: 44px; background: var(--surface); color: var(--text); }
 
 @media (max-width: 820px) {
   .header-inner { grid-template-columns: auto minmax(0, 1fr) auto; gap: 5px 10px; }
@@ -405,7 +415,7 @@ a { color: var(--accent); }
   :root { --track-width: 137px; }
   .header-inner { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 7px; padding: 8px 12px 10px; }
   .settings-button { grid-column: 2; grid-row: 1; }
-  .project-picker { grid-row: 2; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) repeat(3, 44px); }
+  .project-picker { grid-row: 2; grid-column: 1 / -1; grid-template-columns: minmax(0, 1fr) repeat(4, 44px); }
   .header-status { grid-row: 3; padding-top: 4px; }
   .workspace { padding: 13px 10px 22px; gap: 10px; }
   .editor-section, .transport { padding: 13px 12px; }

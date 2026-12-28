@@ -1,6 +1,6 @@
 import { mergeState, orderedState, revision } from './state'
 import type { Asset, MusicState, Project, Tombstones } from './types'
-import { MAX_ASSETS, MAX_PROJECTS } from './types'
+import { MAX_ASSETS, MAX_NAME_LENGTH, MAX_PROJECTS } from './types'
 
 const STORES = ['assets', 'audio', 'projects', 'tombstones'] as const
 type Store = typeof STORES[number]
@@ -117,6 +117,82 @@ export function putAsset(db: IDBDatabase, asset: Asset, bytes: Uint8Array<ArrayB
     }
     tx.objectStore('audio').put(encodedBuffer(bytes), asset.id)
     return chosen
+  })
+}
+
+/**
+ * Stores audio ahead of its record. It stays invisible until addRestored commits the record.
+ * Returns whether the audio is new here.
+ */
+export function stageAudio(db: IDBDatabase, id: string, bytes: Uint8Array<ArrayBuffer>): Promise<boolean> {
+  return transaction(db, ['audio'], 'readwrite', async tx => {
+    const audio = tx.objectStore('audio')
+    const existed = await request(audio.getKey(id)) !== undefined
+    // The id is the hash of the audio, so writing over it can only repair a damaged copy.
+    audio.put(encodedBuffer(bytes), id)
+    return !existed
+  })
+}
+
+export function discardStagedAudio(db: IDBDatabase, ids: readonly string[]): Promise<void> {
+  return transaction(db, ['assets', 'audio'], 'readwrite', async tx => {
+    for (const id of ids) {
+      if (await request(tx.objectStore('assets').getKey(id)) === undefined) tx.objectStore('audio').delete(id)
+    }
+  })
+}
+
+export class RestoreLimit extends Error {}
+
+/**
+ * Adds restored records in one transaction and never changes existing ones. Projects always get a
+ * new id: reusing the old one could override a newer copy, here or in the vault. A project that is
+ * already here unchanged is left out.
+ */
+export function addRestored(
+  db: IDBDatabase, projects: readonly Project[], assets: readonly Asset[], audio: readonly string[],
+  copySuffix: (copy: number) => string,
+): Promise<{ added: Project[]; unchanged: Project[] }> {
+  return transaction(db, [...STORES], 'readwrite', async tx => {
+    const state = await readState(tx)
+    const now = Date.now()
+    const known = new Set(state.assets.map(asset => asset.id))
+    const newAssets = assets.filter(asset => !known.has(asset.id))
+    if (state.assets.length + newAssets.length > MAX_ASSETS) throw new RestoreLimit()
+    for (const id of audio) {
+      if (await request(tx.objectStore('audio').getKey(id)) === undefined) throw new Error('Restored audio was removed')
+    }
+    for (const asset of newAssets) {
+      tx.objectStore('assets').put({
+        ...asset, createdAt: Math.min(asset.createdAt, now),
+        updatedAt: Math.max(now, (state.tombstones.assets[asset.id] ?? 0) + 1),
+      })
+    }
+    const content = (project: Project) => revision([project.tracks, project.clips])
+    const existing = [...state.projects]
+    const added: Project[] = []
+    const unchanged: Project[] = []
+    for (const project of projects) {
+      let name = project.name
+      let same: Project | undefined
+      for (let copy = 1; ; copy++) {
+        const named = existing.filter(item => item.name === name)
+        same = named.find(item => content(item) === content(project))
+        if (same || !named.length) break
+        const suffix = copySuffix(copy)
+        name = project.name.slice(0, MAX_NAME_LENGTH - suffix.length) + suffix
+      }
+      if (same) {
+        unchanged.push(same)
+        continue
+      }
+      if (existing.length >= MAX_PROJECTS) throw new RestoreLimit()
+      const restored = { ...project, id: crypto.randomUUID(), name, updatedAt: now }
+      existing.push(restored)
+      added.push(restored)
+      tx.objectStore('projects').put(restored)
+    }
+    return { added, unchanged }
   })
 }
 

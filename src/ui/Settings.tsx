@@ -18,9 +18,9 @@ function openRoomForm() {
     document.querySelector<HTMLButtonElement>('.connection-popup [role="tab"][id$="-tab-room"]')?.click())
 }
 
-export function Settings({ needsModel, vault, identity, locale, t, pendingCode, onPendingHandled, onLocale, onClose }: {
+export function Settings({ needsModel, vault, identity, locale, t, pendingCode, onPendingHandled, onLocale, onBackup, onClose }: {
   needsModel: boolean; vault: VaultController; identity: IdentityState; locale: Locale; t: Translate; pendingCode: string | null
-  onPendingHandled: () => void; onLocale: (locale: Locale) => void; onClose: () => void
+  onPendingHandled: () => void; onLocale: (locale: Locale) => void; onBackup: () => void; onClose: () => void
 }) {
   const [copy, setCopy] = useState('')
   // Keep the guide in place while settings stay open, even once a model is found.
@@ -71,6 +71,11 @@ export function Settings({ needsModel, vault, identity, locale, t, pendingCode, 
         {identity.status === 'loading' && <p role="status">{t('identityLoading')}</p>}
         {identity.status === 'error' && <p role="status">{t('identityError')}</p>}
         {identity.status === 'local' && <p role="status">{t('identityLocal')}</p>}
+      </section>
+      <section aria-labelledby="backup-settings-title">
+        <h3 id="backup-settings-title">{t('backup')}</h3>
+        <p>{t('backupGuide')}</p>
+        <button type="button" class="backup-open" data-testid="settings-backup" onClick={onBackup}>{t('backupOpen')}</button>
       </section>
       <section aria-labelledby="vault-title">
         <h3 id="vault-title">{t('vault')}</h3>

@@ -9,3 +9,9 @@ export function formatTime(seconds: number, precise = false): string {
 export function clamp(value: number, low: number, high: number): number {
   return Math.max(low, Math.min(value, high))
 }
+
+export function formatBytes(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.ceil(bytes / 1024))} KB`
+  const mib = bytes / 1024 / 1024
+  return mib < 1024 ? `${mib.toFixed(1)} MB` : `${(mib / 1024).toFixed(1)} GB`
+}
